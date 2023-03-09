@@ -336,11 +336,11 @@ CECHost_Err_t CECHost_SetPowerState(int32_t state)
  */
 CECHost_Err_t CECHost_GetOSDName(uint8_t *buf, size_t *len)
 {
-    size_t buf_size= *len;
 	if (!buf || !len || *len == 0) {
 		return CECHost_ERR_INVALID;
 	}
 
+        size_t buf_size= *len;
 	size_t nameLen = strlen(osdName);
 	if (*len > nameLen) *len = nameLen;
     MEMCPY_S((char *)buf,buf_size+1, (char *)osdName, *len);

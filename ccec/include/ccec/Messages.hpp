@@ -505,7 +505,7 @@ public:
 		for(i=0;i < numberofdescriptor;i++)
 		{
 
-                  CCEC_LOG( LOG_DEBUG,"audio format id %d audioFormatCode : %s\n",requestAudioFormat[i].getAudioformatId(),requestAudioFormat[i].toString());
+                  CCEC_LOG( LOG_DEBUG,"audio format id %d audioFormatCode : %s\n",requestAudioFormat[i].getAudioformatId(),requestAudioFormat[i].toString().c_str());
 
 		}
       }
@@ -555,7 +555,7 @@ public:
            void print(void) const {
                 for(uint8_t i=0;i < numberofdescriptor;i++)
                 {
-			CCEC_LOG( LOG_DEBUG," audioFormatCode : %s audioFormatCode %d Atmos = %d\n",shortAudioDescriptor[i].toString(),shortAudioDescriptor[i].getAudioformatCode(),shortAudioDescriptor[i].getAtmosbit());
+			CCEC_LOG( LOG_DEBUG," audioFormatCode : %s audioFormatCode %d Atmos = %d\n",shortAudioDescriptor[i].toString().c_str(),shortAudioDescriptor[i].getAudioformatCode(),shortAudioDescriptor[i].getAtmosbit());
 		}
 	   }
     std::vector <ShortAudioDescriptor> shortAudioDescriptor ;
