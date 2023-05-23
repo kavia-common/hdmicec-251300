@@ -168,6 +168,12 @@ void MessageDecoder::decode(const CECFrame &in_)
 	case REPORT_AUDIO_STATUS :
 	     processor.process(ReportAudioStatus(in), header);
              break;
+	case GIVE_FEATURES :
+             processor.process(GiveFeatures(), header);
+             break;
+        case REPORT_FEATURES :
+             processor.process(ReportFeatures(in), header);
+             break;
 	default:
         CCEC_LOG( LOG_DEBUG, "Unhandled Message Received \n");
         OpCode(in_, OPCODE_OFFSET).print();

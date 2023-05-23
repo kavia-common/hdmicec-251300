@@ -687,7 +687,153 @@ class TerminateArc:public DataBlock
   public:
     Op_t opCode(void) const {return TERMINATE_ARC;}
 };
+class GiveFeatures : public DataBlock
+{
+public:
+    Op_t opCode(void) const {return GIVE_FEATURES;}
+};
+class ReportFeatures : public DataBlock
+{
 
+  public:
+    Op_t opCode(void) const {return REPORT_FEATURES;}
+        ReportFeatures(const Version &version,const AllDeviceTypes &allDeviceTypes,const std::vector<RcProfile> rc_Profile,std::vector<DeviceFeatures> device_Features) : version(version), allDeviceTypes(allDeviceTypes)
+        {
+                for(uint8_t i = 0; i < rc_Profile.size(); i++){
+                       rcProfile.push_back(RcProfile(rc_Profile[i]));
+                }
+
+                for(uint8_t i = 0; i < device_Features.size(); i++){
+                    deviceFeatures.push_back(DeviceFeatures(device_Features[i]));
+                }
+        }
+
+        /* called by the messaged_decoder */
+        ReportFeatures(const CECFrame &frame, int startPos = 0) : version(frame, startPos = 0) , allDeviceTypes(frame, startPos+Version::MAX_LEN) {
+                const uint8_t *buf = 0;
+                size_t frameLen = 0, rc_len = 1, features_len = 1;
+
+                frame.getBuffer(&buf, &frameLen);
+
+                //The frame is stored in buffer
+                CCEC_LOG( LOG_INFO, "Features Buffer ----> Frame Length:  %d\n",frameLen);
+                for(size_t i = 0; i < frameLen ;i++){
+                        CCEC_LOG( LOG_INFO, "%0x :\n",buf[i]);
+                }
+
+                //[RC Profile] length is calculated based on Extension bit
+                for(size_t i = 2; i< frame.length(); i++) {
+                    if(buf[i] & 0x80){
+                        rc_len++;
+                    }
+                    else{
+                        break;
+                    }
+                }
+
+                //[RC Profile] and [Device Features] are Variable Length
+                //Bit 7 of each byte corresponds to Extension bit
+                //If Bit7 = 1, then next byte corresponds to same Operand. If Bit7 = 0, then Operand ends with that byte
+
+                rcProfile.push_back(RcProfile(frame, startPos + 2, rc_len));
+
+                //[Device Features] length is calculated
+                for(size_t i = rc_len + 2; i < frame.length(); i++){
+                    if(buf[i] & 0x80){
+                        features_len++;
+                    }
+                    else{
+                        break;
+                    }
+                }
+                deviceFeatures.push_back(DeviceFeatures(frame, startPos + rc_len + 2 , features_len));
+        }
+
+        CECFrame &serialize(CECFrame &frame) const {
+            allDeviceTypes.serialize(version.serialize(frame));
+
+            for (uint8_t i = 0; i < rcProfile.size() ; i++) {
+                rcProfile[i].serialize(frame);
+            }
+
+            for (uint8_t i = 0; i < deviceFeatures.size() ; i++) {
+                deviceFeatures[i].serialize(frame);
+            }
+
+            return frame;
+        }
+
+          void print(void) const {
+                std::vector<std::string> all_device_types, rc_profile, device_features;
+                std::vector<uint8_t> rc_profile_val, device_features_val;
+
+                //Operand - [CEC Version]
+                CCEC_LOG( LOG_INFO, "Version : %s \n",version.toString().c_str());
+
+
+                //Operand - [All Device Types]
+                all_device_types = allDeviceTypes.getAllDeviceTypes();
+                CCEC_LOG( LOG_INFO, "All Device types:\n");
+                for(size_t i = 0; i < all_device_types.size(); i++){
+                    CCEC_LOG( LOG_INFO, "%s\t", all_device_types[i].c_str());
+                }
+
+                CCEC_LOG( LOG_INFO, "Device Type TV: %d, Recording Device: %d, Tuner: %d, Playback Device: %d, Audio Sytem: %d, CEC Switch: %d", \
+                allDeviceTypes.isDeviceTypeTV(), allDeviceTypes.isRecordingDevice(), allDeviceTypes.isDeviceTypeTuner(), allDeviceTypes.isPlaybackDevice(),\
+                allDeviceTypes.isDeviceTypeAudioSystem(), allDeviceTypes.isDeviceTypeCECSwitch());
+
+                //Operand - [RC Profile]
+                for(size_t i = 0; i < rcProfile.size(); i++){
+                    rc_profile = rcProfile[i].getRcProfile();
+                    CCEC_LOG(LOG_INFO, "RC Profile TV: %d, RC Profile Source: %d", rcProfile[i].isRcProfileTv(), rcProfile[i].isRcProfileSource());
+                    if(rcProfile[i].isRcProfileSource()){
+                            CCEC_LOG(LOG_INFO, "Source can handle Device Root Menu: %d, Source can handle Device Setup Menu: %d, Source can handle Contents Menu: %d, Source can handle Media Top Menu: %d, Source can handle Media Context-Sensitive Menu: %d", rcProfile[i].rootMenuHandling(),rcProfile[i].setupMenuHandling(),rcProfile[i].contentsMenuHandling(),rcProfile[i].mediaTopMenuHandling(),rcProfile[i].contextSensitiveMenuHandling());
+                    }
+                }
+                CCEC_LOG( LOG_INFO, "RC Profiles:\n");
+                for(size_t i = 0; i < rc_profile.size(); i++){
+                        CCEC_LOG( LOG_INFO, " %s\t", rc_profile[i].c_str());
+                }
+
+                //CEC Byte Values corresponding to RC Profile Operand
+                for(size_t i = 0; i < rcProfile.size(); i++){
+                    rc_profile_val = rcProfile[i].getRcProfileVal();
+                }
+                CCEC_LOG( LOG_INFO, "RC Profile Byte Values:\n");
+                for(size_t i = 0; i < rc_profile_val.size(); i++){
+                        CCEC_LOG( LOG_INFO, " %0x\t", rc_profile_val[i]);
+                }
+
+
+                //Operand - [Device Features]
+                for(size_t i = 0; i < deviceFeatures.size(); i++){
+                    device_features = deviceFeatures[i].getDeviceFeatures();
+                    CCEC_LOG( LOG_INFO, "Tv Record Screen Support: %d, TV SetOSD string Support: %d, Supports being controlled by Deck Control:%d,\
+                    Source supports Set Audio Rate: %d, Sink supports ARC Tx: %d, Source supports ARC Rx: %d", deviceFeatures[i].tvRecordScreenSupportBit(), \
+                    deviceFeatures[i].tVSetOSDStringSupportBit(), deviceFeatures[i].controlledByDeckSupportBit(), deviceFeatures[i].setAudioRateSupportBit(), \
+                    deviceFeatures[i].arcTxSupportBit() , deviceFeatures[i].arcRxSupportBit());
+                }
+                CCEC_LOG( LOG_INFO, "Device Features\n");
+                for(size_t i = 0; i < device_features.size(); i++){
+                        CCEC_LOG( LOG_INFO, " %s\t",device_features[i].c_str());
+                }
+
+                //CEC Byte Values corresponding to Device Features Operand
+                for(size_t i = 0; i < deviceFeatures.size(); i++){
+                    device_features_val = deviceFeatures[i].getDeviceFeaturesVal();
+                }
+                CCEC_LOG( LOG_INFO, "Device Features Byte values:\n");
+                for(size_t i = 0; i < device_features_val.size(); i++){
+                        CCEC_LOG( LOG_INFO, " %0x\t", device_features_val[i]);
+                }
+
+          }
+
+        Version version;
+        AllDeviceTypes allDeviceTypes;
+        std::vector<RcProfile> rcProfile;
+	std::vector<DeviceFeatures> deviceFeatures;
+};
 #endif
 
 

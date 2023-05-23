@@ -117,6 +117,8 @@ enum
 	CDC_MESSAGE                     = 0XF8,
 	POLLING 						= 0x200, // Special Code for Polling Msg.
 
+	GIVE_FEATURES                   = 0xA5,
+	REPORT_FEATURES                 = 0xA6,
 	UNKNOWN                         = 0xFFFF
 };
 

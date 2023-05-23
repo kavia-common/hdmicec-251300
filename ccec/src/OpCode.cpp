@@ -247,6 +247,12 @@ const char *GetOpName(Op_t op)
 	case CDC_MESSAGE:
 		name = "CDC Message";
 		break;
+	case GIVE_FEATURES:
+                name = "Give Features";
+                break;
+        case REPORT_FEATURES:
+                name = "Report Features";
+                break;
 	default:
 		name = "Unrecognized Message";
 		break;

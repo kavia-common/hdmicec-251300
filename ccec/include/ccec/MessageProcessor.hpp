@@ -94,6 +94,8 @@ public:
 	virtual void process (const SystemAudioModeRequest &msg , const Header &header)                  {header.print();msg.print();}
 	virtual void process (const SetSystemAudioMode &msg , const Header &header)                      {header.print();msg.print();}
 	virtual void process (const ReportAudioStatus  &msg, const Header &header)                       {header.print();msg.print();}
+	virtual void process (const GiveFeatures &msg, const Header &header)            {header.print();msg.print();}
+	virtual void process (const ReportFeatures &msg, const Header &header)            {header.print();msg.print();}
 	virtual ~MessageProcessor(void) {}
 
 private:

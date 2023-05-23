@@ -33,6 +33,8 @@
 #include <cstring>
 #include <cstdio>
 #include <vector>
+#include <bitset>
+#include <string>
 
 #include <sstream>
 
@@ -525,12 +527,13 @@ public:
     	V_RESERVED_3,
     	V_1_3a,
     	V_1_4,
+	V_2_0,
     };
 
 	Version(int version) : CECBytes((uint8_t)version) { };
 
 	bool validate(void) const {
-		return ((str[0] <= V_1_4) && (str[0] >= V_1_3a));
+		return ((str[0] <= V_2_0) && (str[0] >= V_1_3a));
 	}
 
 	const std::string toString(void) const
@@ -542,6 +545,7 @@ public:
 				"Reserved",
 				"Version 1.3a",
 				"Version 1.4",
+				"Version 2.0"
 		};
 
 		if (validate())
@@ -901,7 +905,407 @@ public:
 protected:
 	size_t getMaxLen() const {return MAX_LEN;}
 };
+class AllDeviceTypes : public CECBytes
+{
+public:
+    enum {
+        MAX_LEN = 1,
+    };
 
+    enum {
+        CEC_SWITCH = 2,
+        AUDIO_SYSTEM,
+        PLAYBACK_DEVICE,
+        TUNER,
+        RECORDING_DEVICE,
+        TV,
+    };
+
+    AllDeviceTypes(uint8_t types) : CECBytes((uint8_t)types) { };
+
+
+    AllDeviceTypes( const CECFrame &frame, size_t startPos) : CECBytes (frame, startPos, MAX_LEN) {
+    }
+
+    std::vector<std::string> getAllDeviceTypes(void) const {
+        std::bitset <8> device_type_bits(str[0]);
+        std::vector<std::string> all_device_types_str;
+            for(int i = 7; i >= 2; i--){
+                if(device_type_bits[i]){
+                    switch(i){
+                        case TV:
+                            all_device_types_str.push_back("TV");
+                            break;
+                        case RECORDING_DEVICE:
+                            all_device_types_str.push_back("Recording Device");
+                            break;
+                        case TUNER:
+                            all_device_types_str.push_back("Tuner");
+                            break;
+                        case PLAYBACK_DEVICE:
+                            all_device_types_str.push_back("Playback Device");
+                           break;
+                        case AUDIO_SYSTEM:
+                            all_device_types_str.push_back("Audio System");
+                            break;
+                        case CEC_SWITCH:
+                            all_device_types_str.push_back("CEC Switch");
+                            break;
+                        default:
+                            break;
+                    }
+                }
+            }
+            if((str[0] & 0x0)){
+                all_device_types_str.push_back("Device does not support Valid Device Type");
+            }
+            return all_device_types_str;
+    }
+
+    bool isDeviceTypeTV(void) const {
+            bool deviceTypeTV = false;
+            std::bitset<8> device_type_bits(str[0]);
+            if(device_type_bits[TV]){
+                    deviceTypeTV = true;
+            }
+            return deviceTypeTV;
+    }
+    bool isRecordingDevice(void) const {
+            bool recordingDevice = false;
+            std::bitset<8> device_type_bits(str[0]);
+            if(device_type_bits[RECORDING_DEVICE]){
+                    recordingDevice = true;
+            }
+            return recordingDevice;
+    }
+    bool isDeviceTypeTuner(void) const {
+            bool deviceTypeTuner = false;
+            std::bitset<8> device_type_bits(str[0]);
+            if(device_type_bits[TUNER]){
+                    deviceTypeTuner = true;
+            }
+            return deviceTypeTuner;
+    }
+    bool isPlaybackDevice(void) const {
+            bool playbackDevice = false;
+            std::bitset<8> device_type_bits(str[0]);
+            if(device_type_bits[PLAYBACK_DEVICE]){
+                    playbackDevice = true;
+            }
+            return playbackDevice;
+    }
+    bool isDeviceTypeAudioSystem(void) const {
+            bool audioSystem = false;
+            std::bitset<8> device_type_bits(str[0]);
+            if(device_type_bits[AUDIO_SYSTEM]){
+                    audioSystem = true;
+            }
+            return audioSystem;
+    }
+    bool isDeviceTypeCECSwitch(void) const {
+            bool cecSwitch = false;
+            std::bitset<8> device_type_bits(str[0]);
+            if(device_type_bits[CEC_SWITCH]){
+                    cecSwitch = true;
+            }
+            return cecSwitch;
+    }
+
+protected:
+    size_t getMaxLen() const {return MAX_LEN;}
+};
+class RcProfile : public CECBytes
+{
+public:
+    enum {
+        MAX_LEN = 4,
+    };
+
+    enum {
+        MEDIA_CONTEXT_MENU,
+        MEDIA_TOP_MENU,
+        CONTENTS_MENU,
+        DEVICE_SETUP_MENU,
+        DEVICE_ROOT_MENU,
+        RC_PROFILE_BIT = 6,
+    };
+
+    RcProfile(uint8_t info) : CECBytes((uint8_t)info) { };
+
+
+    RcProfile( const CECFrame &frame, size_t startPos, size_t len) : CECBytes (frame, startPos, len) {
+    };
+
+    std::vector<std::string> getRcProfile(void) const {
+
+            std::vector<std::string> rc_profile_str;
+            std::bitset <8> profile_bit(str[0]);
+            if(!profile_bit[RC_PROFILE_BIT]){
+                rc_profile_str.push_back("RC Profile TV");
+                    if((str[0] & 0xE) == 0xE){
+                       rc_profile_str.push_back("RC Profile 4");
+                    }
+                    else if((str[0] & 0xA) == 0xA){
+                        rc_profile_str.push_back("RC Profile 3");
+                    }
+                    else if((str[0] & 0x6) == 0x6){
+                        rc_profile_str.push_back("RC Profile 2");
+                    }
+                    else if((str[0] & 0x2) == 0x2){
+                        rc_profile_str.push_back("RC Profile 1");
+                    }
+                    else if((str[0] & 0x0) == 0x0){
+                        rc_profile_str.push_back("None of the Profiles");
+                    }
+                    else{
+                        rc_profile_str.push_back("Reserved");
+                    }
+            }
+
+            else if(profile_bit[RC_PROFILE_BIT]){
+                rc_profile_str.push_back("RC Profile Source");
+                for(int i = 4; i >= 0; i--){
+                    if(profile_bit[i]){
+                        switch(i){
+                            case DEVICE_ROOT_MENU:
+                                rc_profile_str.push_back("Source can handle Device Root Menu - 0x9");
+                                break;
+                            case DEVICE_SETUP_MENU:
+                                rc_profile_str.push_back("Source can handle Device Setup Menu - 0x0A");
+                                break;
+                            case CONTENTS_MENU:
+                                rc_profile_str.push_back("Source can handle Contents Menu - 0x0B");
+                                break;
+                            case MEDIA_TOP_MENU:
+                                rc_profile_str.push_back("Source can handle Media Top Menu - 0x10");
+                                break;
+                            case MEDIA_CONTEXT_MENU:
+                                rc_profile_str.push_back("Source can handle Media Context-Sensitive Menu - 0x11 ");
+                                break;
+                            default:
+                                rc_profile_str.push_back("Source cannot handle any of the UI commands");
+                                break;
+                        }
+                    }
+                }
+            }
+
+    return rc_profile_str;
+    }
+    std::vector<uint8_t> getRcProfileVal(void) const {
+        std::vector<uint8_t> rcProfileVal;
+        size_t i = 0;
+        while(i < str.size()) {
+                rcProfileVal.push_back(str[i]);
+                if((str[i] & 0x80)){
+                        i++;
+                }
+                else{
+                        break;
+                }
+        }
+        return rcProfileVal;
+    }
+
+    bool isRcProfileTv(void) const {
+        bool rcProfileTv = false;
+        std::bitset<8> profile_bit(str[0]);
+        if(!profile_bit[RC_PROFILE_BIT]){
+            rcProfileTv = true;
+        }
+        return rcProfileTv;
+    }
+
+    bool isRcProfileSource(void) const {
+        bool rcProfileSource = false;
+        std::bitset<8> profile_bit(str[0]);
+        if(profile_bit[RC_PROFILE_BIT]) {
+            rcProfileSource = true;
+        }
+        return rcProfileSource;
+    }
+
+    bool rootMenuHandling(void) const {
+        bool rootMenuHandle = false;
+        std::bitset<8> profile_bit(str[0]);
+        if(profile_bit[DEVICE_ROOT_MENU]) {
+            rootMenuHandle = true;
+        }
+        return rootMenuHandle;
+    }
+
+    bool setupMenuHandling(void) const {
+        bool setupMenuHandle = false;
+        std::bitset<8> profile_bit(str[0]);
+        if(profile_bit[DEVICE_SETUP_MENU]) {
+            setupMenuHandle = true;
+        }
+        return setupMenuHandle;
+    }
+
+    bool contentsMenuHandling(void) const {
+        bool contentsMenuHandle = false;
+        std::bitset<8> profile_bit(str[0]);
+        if(profile_bit[CONTENTS_MENU]) {
+            contentsMenuHandle = true;
+        }
+        return contentsMenuHandle;
+    }
+
+    bool mediaTopMenuHandling(void) const {
+        bool mediaTopMenuHandle = false;
+        std::bitset<8> profile_bit(str[0]);
+        if(profile_bit[MEDIA_TOP_MENU]) {
+            mediaTopMenuHandle = true;
+        }
+        return mediaTopMenuHandle;
+    }
+
+    bool contextSensitiveMenuHandling(void) const {
+        bool contextSensitiveMenuHandle = false;
+        std::bitset<8> profile_bit(str[0]);
+        if(profile_bit[MEDIA_CONTEXT_MENU]) {
+            contextSensitiveMenuHandle = true;
+        }
+        return contextSensitiveMenuHandle;
+    }
+
+protected:
+        size_t getMaxLen() const {return MAX_LEN;}
+};
+class DeviceFeatures : public CECBytes
+{
+public:
+    enum {
+        MAX_LEN = 4,
+    };
+
+    enum {
+        RESERVED,
+        ARC_RX_SUPPORT,
+        SINK_ARC_TX_SUPPORT,
+        SET_AUDIO_RATE_SUPPORT,
+        CONTROLLED_BY_DECK,
+        SET_OSD_STRING_SUPPORT,
+        RECORD_TV_SCREEN_SUPPORT,
+    };
+
+    DeviceFeatures(uint8_t info) : CECBytes((uint8_t)info) { };
+
+
+    DeviceFeatures( const CECFrame &frame, size_t startPos, size_t len) : CECBytes (frame, startPos, len) {};
+
+    std::vector<std::string> getDeviceFeatures() const{
+
+            std::vector<std::string> device_features_str;
+            std::bitset<8> features_bit(str[0]);
+
+            for(int i = 6; i >= 0; i--){
+                if(features_bit[i]){
+                    switch(i){
+                        case RECORD_TV_SCREEN_SUPPORT:
+                            device_features_str.push_back("TV Supports <Record TV Screen>");
+                            break;
+                        case SET_OSD_STRING_SUPPORT:
+                            device_features_str.push_back("TV supports <Set OSD String>");
+                            break;
+                        case CONTROLLED_BY_DECK:
+                            device_features_str.push_back("Supports being controlled by Deck Control");
+                            break;
+                        case SET_AUDIO_RATE_SUPPORT:
+                            device_features_str.push_back("Source supports <Set Audio Rate>");
+                           break;
+                        case SINK_ARC_TX_SUPPORT:
+                            device_features_str.push_back("Sink supports ARC Tx");
+                            break;
+                        case ARC_RX_SUPPORT:
+                            device_features_str.push_back("Source supports ARC Rx");
+                            break;
+                        case RESERVED:
+                            device_features_str.push_back("Reserved");
+                            break;
+                        default:
+                            device_features_str.push_back("Device does not support any of the features");
+                            break;
+                    }
+                }
+            }
+
+            return device_features_str;
+      }
+
+      std::vector<uint8_t> getDeviceFeaturesVal(void) const {
+        std::vector<uint8_t> deviceFeaturesVal;
+        size_t i = 0;
+        while(i < str.size()) {
+                deviceFeaturesVal.push_back(str[i]);
+                if((str[i] & 0x80)){
+                        i++;
+                }
+                else{
+                        break;
+                }
+        }
+        return deviceFeaturesVal;
+    }
+
+    bool tvRecordScreenSupportBit(void) const {
+        bool tvRecordScreenSupport = false;
+        std::bitset<8> features_bit(str[0]);
+        if(features_bit[RECORD_TV_SCREEN_SUPPORT]){
+            tvRecordScreenSupport = true;
+        }
+        return tvRecordScreenSupport;
+    }
+
+    bool tVSetOSDStringSupportBit(void) const {
+        bool tVSetOSDStringSupport = false;
+        std::bitset<8> features_bit(str[0]);
+        if(features_bit[SET_OSD_STRING_SUPPORT]){
+            tVSetOSDStringSupport = true;
+        }
+        return tVSetOSDStringSupport;
+    }
+
+    bool controlledByDeckSupportBit(void) const {
+        bool controlledByDeckSupport = false;
+        std::bitset<8> features_bit(str[0]);
+        if(features_bit[CONTROLLED_BY_DECK]){
+            controlledByDeckSupport = true;
+        }
+        return controlledByDeckSupport;
+    }
+
+    bool setAudioRateSupportBit(void) const {
+        bool  setAudioRateSupport = false;
+        std::bitset<8> features_bit(str[0]);
+        if(features_bit[SET_AUDIO_RATE_SUPPORT]){
+            setAudioRateSupport = true;
+        }
+        return setAudioRateSupport;
+    }
+
+    bool arcTxSupportBit(void) const {
+        bool  arcTxSupport = false;
+        std::bitset<8> features_bit(str[0]);
+        if(features_bit[SINK_ARC_TX_SUPPORT]){
+            arcTxSupport = true;
+        }
+        return arcTxSupport;
+    }
+
+    bool arcRxSupportBit(void) const {
+        bool  arcRxSupport = false;
+        std::bitset<8> features_bit(str[0]);
+        if(features_bit[ARC_RX_SUPPORT]){
+            arcRxSupport = true;
+        }
+        return arcRxSupport;
+    }
+
+protected:
+        size_t getMaxLen() const {return MAX_LEN;}
+};
 
 CCEC_END_NAMESPACE
 
